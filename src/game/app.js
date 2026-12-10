@@ -658,13 +658,36 @@ const MENU_WORLD_SCENES = {journey:'oak0',classic:'oak0-day-rain',winter:'lanter
 const menuSceneForWorld = () => MENU_WORLD_SCENES[world.value] || MENU_WORLD_SCENES.journey;
 let menuBackgroundSceneId = menuSceneForWorld();
 let menuBackgroundTransition = null;
-const MENU_BACKGROUND_FADE_MS = 1000;
-function transitionMenuBackgroundToSelectedWorld() {
-  const nextSceneId=menuSceneForWorld();
-  if(nextSceneId===menuBackgroundSceneId)return;
+let menuBackgroundRequest = 0;
+const MENU_BACKGROUND_FADE_MS = 350;
+async function transitionMenuBackgroundToSelectedWorld() {
+  const nextSceneId = menuSceneForWorld();
+  const request = ++menuBackgroundRequest;
+  if (nextSceneId === menuBackgroundSceneId) return;
+  // Keep the current scene visible until the chosen background is ready.
   prepareScene(TREES[nextSceneId], nextSceneId);
-  menuBackgroundTransition={from:menuBackgroundSceneId,to:nextSceneId,started:performance.now()};
-  menuBackgroundSceneId=nextSceneId;
+  await prepareMenuBackground(nextSceneId);
+  if (request !== menuBackgroundRequest || state !== S.TITLE || menuSceneForWorld() !== nextSceneId) return;
+  const showWhenReady = () => {
+    if (request !== menuBackgroundRequest || state !== S.TITLE || menuSceneForWorld() !== nextSceneId || !menuBackgroundReady(nextSceneId)) return;
+    menuBackgroundTransition = {from:menuBackgroundSceneId, to:nextSceneId, started:performance.now()};
+    menuBackgroundSceneId = nextSceneId;
+  };
+  if (!menuBackgroundReady(nextSceneId)) {
+    // The request helper has a timeout, but the image can still arrive later.
+    const image = nextSceneId === 'lantern' ? POSTER_IMG : LEVEL_BGS[nextSceneId]?.img;
+    image?.addEventListener('load', showWhenReady, {once:true});
+    return;
+  }
+  showWhenReady();
+}
+function prepareMenuBackground(id) {
+  return id === 'lantern'
+    ? requestImage(POSTER_IMG, sceneArtworkUrl('christmas/moonlit_hollow-night-snow.jpg'))
+    : loadLevelBg(id);
+}
+function menuBackgroundReady(id) {
+  return id === 'lantern' ? posterLoaded : !!LEVEL_BGS[id]?.loaded;
 }
 function menuBackgroundScene(sceneId) {
   return sceneId==='lantern' ? {...TREES.lantern,treeId:'lantern'} : {...TREES[sceneId],treeId:sceneId};
@@ -1568,11 +1591,18 @@ function prepareScene(level, id = level?.treeId) {
 let scenePrefetchGeneration = 0;
 async function prefetchRoute(levels) {
   const generation = ++scenePrefetchGeneration;
-  const seen = new Set();
-  for (const level of levels) {
+  const unique = [...new Map(levels.map(level => [level.treeId, level])).values()];
+  // Backgrounds are small and needed immediately at a transition. Fetch up to
+  // two ahead independently of the larger decoration sheets.
+  let next = 0;
+  async function backgrounds() {
+    while (generation === scenePrefetchGeneration && next < unique.length) {
+      await loadLevelBg(unique[next++].treeId);
+    }
+  }
+  await Promise.all([backgrounds(), backgrounds()]);
+  for (const level of unique) {
     if (generation !== scenePrefetchGeneration) return;
-    if (seen.has(level.treeId)) continue;
-    seen.add(level.treeId);
     await prepareScene(level);
   }
 }
@@ -2500,6 +2530,7 @@ function update(dt) {
 
 // ─── Draw ───
 let frameTime = 0;
+let lastGameplayBackground = null;
 function orientLevelArtwork() {
   if (!getLevel()?.artMirrored) return;
   ctx.translate(W, 0);
@@ -2522,9 +2553,12 @@ function draw(dt) {
   if (state !== S.TITLE) {
     const bg = getLevelBg();
     ctx.save();
-    if (bg && bg.loaded) {
-      orientLevelArtwork();
-      ctx.drawImage(bg.img, 0, 0, W, H);
+    if (bg?.loaded) {
+      lastGameplayBackground = {img:bg.img, mirrored:!!getLevel()?.artMirrored};
+    }
+    if (lastGameplayBackground) {
+      if (lastGameplayBackground.mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(lastGameplayBackground.img, 0, 0, W, H);
     } else {
       ctx.fillStyle = '#87CEEB';
       ctx.fillRect(0, 0, W, H);
@@ -2712,7 +2746,12 @@ updateLayoutIndicator();
 const prepareSupport = () => {
   if (!supportFrame.hasAttribute('src')) supportFrame.src = 'src/support.html?embedded=1&v=20261211-jpeg-backgrounds';
 };
-prepareScene(TREES[menuBackgroundSceneId], menuBackgroundSceneId).then(() => {
+prepareScene(TREES[menuBackgroundSceneId], menuBackgroundSceneId);
+prepareMenuBackground(menuBackgroundSceneId).then(() => {
+  // Warm the other menu backgrounds as soon as the first scene is available.
+  for (const id of new Set(Object.values(MENU_WORLD_SCENES))) {
+    if (id !== menuBackgroundSceneId) prepareMenuBackground(id);
+  }
   if ('requestIdleCallback' in window) requestIdleCallback(prepareSupport, {timeout:3000});
   else setTimeout(prepareSupport, 1000);
 });
