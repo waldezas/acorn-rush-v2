@@ -263,7 +263,7 @@ musicTracksReady=true;
 refreshMusicTrackOptions(false);
 
 function shouldPlayMenuMusic() {
-  return menuMusicEnabled && state === S.TITLE && soundMode === 2 && !gameStartPending;
+  return menuMusicEnabled && soundMode === 2 && (!supportOverlay.hidden || (state === S.TITLE && !gameStartPending));
 }
 function stopMenuMusic() {
   menuMusicRequest++;
@@ -358,11 +358,19 @@ document.addEventListener('click', event => {
 function openSupportOverlay() {
   supportOverlay.hidden = false;
   supportOverlay.setAttribute('aria-hidden', 'false');
+  cancelMusicFade();
+  musicTracks.forEach(track => track.pause());
+  cancelScheduledMenuMusicStart();
+  startMenuMusic();
   if (!supportFrame.hasAttribute('src')) supportFrame.src = 'src/support.html?embedded=1&v=20261211-jpeg-backgrounds';
 }
 function closeSupportOverlay() {
   supportOverlay.hidden = true;
   supportOverlay.setAttribute('aria-hidden', 'true');
+  if (state !== S.TITLE || gameStartPending) {
+    stopMenuMusic();
+    if (state !== S.TITLE && soundMode === 2) bgMusic?.play().catch(() => {});
+  }
   supportTrigger.focus({preventScroll:true});
 }
 for (const button of [supportButton, winSupportButton]) button.addEventListener('click', event => {
@@ -392,7 +400,7 @@ function switchTrack(index) {
   if (!hoverTooltip.hidden && (trackSelect.matches(':hover') || document.activeElement === trackSelect)) showHoverTooltip(trackSelect);
   const next=bgMusic,targetVolume=SND.music.tracks[currentTrack].vol??.5;
   next.currentTime=0;
-  if(soundMode!==2){previous?.pause();next.pause();next.volume=targetVolume;return;}
+  if(soundMode!==2 || state===S.TITLE || !supportOverlay.hidden){previous?.pause();next.pause();next.volume=targetVolume;return;}
   const previousVolume=previous&&!previous.paused?previous.volume:0;
   next.volume=0;
   next.play().catch(()=>{next.volume=targetVolume;});
@@ -437,7 +445,7 @@ soundToggle.addEventListener('click', () => {
   if (soundMode === 0 || soundMode === 1) {
     cancelMusicFade();musicTracks.forEach((track,index)=>{track.pause();track.volume=SND.music.tracks[index]?.vol??.5;});
     stopMenuMusic();
-  } else if (state === S.TITLE) {
+  } else if (state === S.TITLE || !supportOverlay.hidden) {
     startMenuMusic();
   } else {
     bgMusic?.play().catch(() => {});
@@ -2264,7 +2272,6 @@ async function startGame(treeIndex, forceFlight = false, replaceCurrentContent =
     for (const effect of [finishSound, wrongSound, angrySound, eatSound, whooshSound, sparkleSound, encourageSound, ...clankSounds]) { effect.preload = 'auto'; effect.load(); }
     cancelScheduledMenuMusicStart();
     stopMenuMusic();
-    if (soundMode === 2) bgMusic?.play().catch(() => {});
     const button = document.getElementById('startBtn');
     const previousLabel = button.textContent;
     button.disabled = true;
@@ -2280,10 +2287,12 @@ async function startGame(treeIndex, forceFlight = false, replaceCurrentContent =
   }
   prefetchRoute(LEVELS.slice(initialIndex + 1));
   document.activeElement?.blur();
-  cancelScheduledMenuMusicStart();
-  stopMenuMusic();
-  if (soundMode === 2) bgMusic?.play().catch(() => {});
   state = S.FLYING;
+  if (supportOverlay.hidden) {
+    cancelScheduledMenuMusicStart();
+    stopMenuMusic();
+    if (soundMode === 2) bgMusic?.play().catch(() => {});
+  }
   squirrelSnow = 0;
   squirrelSnowElapsed = 0;
   sceneDecorationAnimationStarts = new WeakMap();
