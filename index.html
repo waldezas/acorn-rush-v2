@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acorn-Rush v2</title>
+  <link rel="icon" href="src/acorn-icon.ico" sizes="any">
+  <link rel="stylesheet" href="src/styles.css?v=20261211-jpeg-backgrounds">
+</head>
+<body>
+  <div class="game-container">
+    <div class="hud">
+        <span class="hud-left">
+        <span class="hud-score">🌰 <span id="acornDisplay">0</span>/<span id="totalAcornsDisplay">26</span></span>
+        <span class="hud-select-group" id="hudSelections"><span class="hud-world-icons" id="hudWorldIcons" aria-hidden="true"><span data-world-icon="classic">🌳</span><span data-world-icon="winter">🎄</span><span data-world-icon="pumpkin">🎃</span></span><select id="treeSelect" aria-label="Current tree; choose a tree or random"><option value=""></option></select><select id="modeSelect" class="mode-select"><option value="random">ABC Random</option><option value="sequential">ABC Sequential</option><option value="qwerty">QWERTY</option><option value="lithuanian">Lithuanian</option><option value="words">Word Forest</option><option value="story">Story Trail</option></select><label class="hud-story" id="hudStory" hidden><select id="storyHudSelect" class="mode-select" aria-label="Choose a story"></select></label><label id="hudWords" hidden><select id="wordHudSelect" aria-label="Choose a word list"></select></label><span id="layoutIndicator" class="layout-indicator"></span></span>
+      </span>
+      <button id="hudExpand" type="button" aria-label="Show game selections" aria-expanded="false" aria-controls="hudSelections" hidden>⌄</button><span class="hud-story-area"><span id="accuracyDisplay" hidden></span><button id="backToEditor" class="test-mode-return" type="button" hidden title="Return to the placement editor for this level">Back to editor</button></span>
+      <span class="hud-actions"><button id="homeBtn" type="button">Menu</button><button id="helpBtn" type="button" aria-label="How to play" title="How to play">?</button><span class="hud-music"><select id="trackSelect" aria-label="Music track" disabled></select><button id="musicOrderToggle" type="button" aria-label="Shuffle music" aria-pressed="true" title="Shuffle music">🔀</button><button id="soundToggle" type="button" aria-label="Toggle sound" title="Toggle sound">🔊</button></span></span>
+    </div>
+
+    <div class="canvas-wrapper">
+      <a id="supportButton" class="support-button" href="src/support.html" data-tooltip="If you like this adventure, you can support it here!" aria-label="Support Me">
+        <svg class="support-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="supportWaveGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff5c3" stop-opacity="0"/><stop offset=".28" stop-color="#fff5c3" stop-opacity=".42"/>
+            <stop offset=".5" stop-color="#fffdf0" stop-opacity=".95"/><stop offset=".72" stop-color="#ffe28a" stop-opacity=".56"/><stop offset="1" stop-color="#fff5c3" stop-opacity="0"/>
+          </linearGradient></defs>
+          <g><path class="support-wave-glow" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(360 0)"><path class="support-wave-glow" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(720 0)"><path class="support-wave-glow" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(1080 0)"><path class="support-wave-glow" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#supportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+        </svg>
+        <span>Support Me</span>
+      </a>
+      <button id="fullscreenToggle" class="fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-pressed="false" hidden>
+        <svg class="fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+        <svg class="fullscreen-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4"/></svg>
+      </button>
+      <div id="fullscreenHint" class="fullscreen-hint"><span class="fullscreen-hint-label">Full Screen Mode</span><span aria-hidden="true">→</span></div>
+      <div id="testModeIndicator" class="test-mode-indicator" hidden>TEST MODE</div>
+      <div id="testFlipControls" class="test-flip-controls" hidden><button type="button" id="flipLevel" aria-pressed="false">Flip level</button><button type="button" id="flipPip" aria-pressed="false">Flip Pip</button></div>
+      <canvas id="gameCanvas" width="1600" height="900"></canvas>
+      <div id="storyLine" hidden></div><div class="overlay" id="winOverlay" role="region" aria-labelledby="winHeading">
+        <h1 class="win-heading" id="winHeading"><span aria-hidden="true">🎉</span> All Trees Cleared!</h1>
+        <div class="win-content">
+          <div class="win-poster-wrap" aria-hidden="true">
+            <div class="win-poster"></div>
+          </div>
+          <p class="win-message">Amazing work!</p>
+          <div class="sub" id="winAccuracy">Great job!</div>
+          <div class="win-actions">
+            <button type="button" class="restart-btn" id="playAgainBtn">Play Again</button>
+            <button type="button" class="menu-return-btn" id="winMenuBtn">Main menu</button>
+          </div>
+        </div>
+        <div class="win-support">
+          <div class="win-support-prompt">If you liked the game,<br>consider supporting!</div>
+          <a id="winSupportButton" class="support-button" href="src/support.html" data-tooltip="If you like this adventure, you can support it here!" aria-label="Support Me">
+        <svg class="support-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="winSupportWaveGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff5c3" stop-opacity="0"/><stop offset=".28" stop-color="#fff5c3" stop-opacity=".42"/>
+            <stop offset=".5" stop-color="#fffdf0" stop-opacity=".95"/><stop offset=".72" stop-color="#ffe28a" stop-opacity=".56"/><stop offset="1" stop-color="#fff5c3" stop-opacity="0"/>
+          </linearGradient></defs>
+          <g><path class="support-wave-glow" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(360 0)"><path class="support-wave-glow" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(720 0)"><path class="support-wave-glow" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+          <g transform="translate(1080 0)"><path class="support-wave-glow" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/><path class="support-wave-line" stroke="url(#winSupportWaveGradient)" d="M0 35 C45 35 45 29 90 29 S135 35 180 35 S225 41 270 41 S315 35 360 35"/></g>
+        </svg>
+        <span>Support Me</span>
+      </a>
+        </div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <div class="book">
+          <section class="trail"><div id="bookMain"><h1>Acorn-Rush <small>v2</small></h1>
+            <div class="paths" aria-label="Choose a typing adventure">
+              <button data-path="letters" aria-pressed="true">Letters</button>
+              <button data-path="words" aria-pressed="false">Words</button>
+              <button data-path="story" aria-pressed="false">Story</button>
+            </div>
+            <div class="book-mode-options">
+              <p id="pathHint"></p>
+              <label id="letterOptions">Trail mode <select id="activity"></select></label>
+              <div id="wordOptions" hidden><label>Word basket <select id="lists"></select></label>
+                <div class="word-options-actions">
+                  <button type="button" class="book-small edit-action" id="manage"><svg class="edit-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg><span>Edit word lists</span></button>
+                  <label class="shuffle"><span>Mix the words</span><span class="toggle-wrap"><input id="shuffleWords" type="checkbox"><span class="toggle-slider" aria-hidden="true"></span></span></label>
+                </div>
+              </div>
+              <div id="storyOptions" hidden><label>Story <select id="stories"></select></label>
+                <button type="button" class="book-small edit-action" id="manageStory"><svg class="edit-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg><span>Edit stories</span></button></div>
+            </div>
+            <div class="book-launch-footer">
+              <div class="book-section-divider" aria-hidden="true"></div>
+              <label class="woodland-label"><span>Woodland</span><select id="world"><option value="journey">All Trees 🌳🎄🎃</option><option value="classic">Classic Trees 🌳</option><option value="winter" selected>Winter Time 🎄</option><option value="pumpkin">Pumpkin Hollow 🎃</option></select></label>
+              <button class="restart-btn" id="startBtn" data-tooltip="Collect acorns!">PLAY</button>
+              <p class="game-description"><em>Little rascal Pip hid acorns throughout the forest!<br>Help to collect them!</em></p>
+            </div>
+            </div>
+            <section id="bookEditor" class="book-editor" hidden aria-labelledby="editorTitle">
+              <button type="button" class="book-back" id="editorBack" aria-label="Back to adventure choices">← Back</button>
+              <h2 id="editorTitle">Word lists</h2>
+              <label>Choose <select id="editorChoice"></select></label>
+              <div class="editor-actions"><button type="button" id="newEntry">New</button><button type="button" id="deleteEntry">Delete</button></div>
+              <label>Name <input id="listName" maxlength="60"></label>
+              <label id="entryLabel" for="entries">Words, one per line</label>
+              <textarea id="entries" rows="5"></textarea>
+              <p id="entryWordLength" class="entry-word-length" aria-live="polite">Length: 0</p>
+              <p id="editorMessage" aria-live="polite"></p>
+              <div id="deleteConfirm" class="delete-confirm" hidden><span id="deleteConfirmText">Delete this list?</span> <button type="button" id="confirmDelete">Delete</button> <button type="button" id="cancelDelete">Cancel</button></div>
+              <button type="button" class="book-save" id="saveList">Save</button>
+            </section>
+            <section id="bookSettings" class="book-settings" hidden aria-labelledby="settingsTitle">
+              <button type="button" class="book-back" id="settingsBack">← Back to the book</button>
+              <h2 id="settingsTitle">Settings</h2>
+              <p>Soften the scenery to keep the acorns easy to spot.</p>
+              <label for="backgroundOpacity">Background colour and intensity <output id="opacityValue" for="backgroundOpacity">80%</output></label>
+              <input id="backgroundOpacity" type="range" min="0" max="100" step="5" value="80">
+              <div class="range-ends"><span>0%</span><span>100%</span></div>
+              <label for="themeSelect">Theme <select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+              <label class="learner-setting" for="learnerToggle" data-tooltip="Learner mode adds a practice round for missed letters in Letters mode.">Learner mode <span class="toggle-wrap"><input type="checkbox" id="learnerToggle" checked><span class="toggle-slider" aria-hidden="true"></span></span></label>
+              <label class="learner-setting" for="menuMusicToggle" data-tooltip="Play the whimsical music while you choose an activity.">Menu music <span class="toggle-wrap"><input type="checkbox" id="menuMusicToggle" checked><span class="toggle-slider" aria-hidden="true"></span></span></label>
+            </section>
+          </section>
+          <section class="wardrobe"><button type="button" class="settings-open" id="settingsOpen" aria-label="Settings" title="Settings">⚙</button><h2>Your rascal</h2><div class="portrait-stage"><img id="portraitPreview" src="assets/squirrels/classic/classic-idle.png" alt="" aria-hidden="true"><img id="portrait" src="assets/squirrels/christmas/christmas-idle.png" alt="Pip wearing a Santa hat and knitted scarf"></div>
+            <div class="wardrobe-controls"><button class="wardrobe-arrow" id="prevSkin" aria-label="Previous squirrel"></button><strong id="skinName">Santa Pip</strong><button class="wardrobe-arrow" id="nextSkin" aria-label="Next squirrel"></button></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="keyboard-row" id="keyboardRow">
+    </div>
+
+    <div class="help-overlay" id="helpOverlay">
+      <div class="help-popup">
+        <span class="help-close" id="helpClose">&times;</span>
+        <div class="help-popup-content">
+          <h2>How to Play</h2>
+          <p>Type the letters to help Pip collect acorns. If you make a mistake, keep trying!</p>
+          <h3>Game Modes</h3>
+          <p><b>ABC Random</b> &mdash; practise letters in a different order each game.<br><b>ABC Sequential</b> &mdash; practise letters in a familiar sequence.<br><b>QWERTY</b> &mdash; practise letters using the keyboard layout.<br><b>Lithuanian</b> &mdash; practise Lithuanian letters with accents.<br><b>Word Forest</b> &mdash; practise spelling words from your chosen basket.<br><b>Story Trail</b> &mdash; type along with a story as Pip explores the forest.</p><h3>Accuracy</h3>
+          <p>See how accurately you typed on each tree and throughout your adventure.</p>
+          <h3>Sound Modes</h3>
+          <p><b>&#x1F50A; Music + sounds</b> &mdash; hear music and game sounds.<br><b>&#x1F3B5; Sounds only</b> &mdash; hear game sounds without music.<br><b>&#x1F507; Mute</b> &mdash; play without sound.<br>Choose a song from the music list and use <b>Shuffle music</b> to change the playing order.</p>
+          <h3>Learner Mode (Bonus Trees)</h3>
+          <p>In Letters mode, practise missed letters on bonus trees after your adventure. Your adventure accuracy stays the same.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="confirm-overlay" id="confirmOverlay">
+      <div class="confirm-popup">
+        <span class="confirm-close" id="confirmClose">&times;</span>
+        <div>This will reset the progress.<br>Are you sure?</div>
+        <div class="confirm-btns">
+          <button class="confirm-yes" id="confirmYes">Yes</button>
+          <button class="confirm-no" id="confirmNo">No</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="supportOverlay" class="support-page-overlay" hidden aria-hidden="true">
+    <iframe id="supportFrame" class="support-page-frame" title="Support Acorn Rush"></iframe>
+  </div>
+
+  <div id="hoverTooltip" role="tooltip" hidden></div>
+
+  <script src="src/config.js?v=20261206-fixed-word-animation-durations"></script>
+  <script src="src/game/placement-defaults.js?v=20261207-woodland-mouse-aligned"></script><script src="src/game/decoration-assets.js?v=20261208-festive-flight"></script><script src="src/game/levels.js?v=20261211-jpeg-backgrounds"></script><script src="src/game/forest.js?v=20261209-dark-default-and-story-merge"></script><script src="src/game/music-manifest.js?v=20261209-acorn-hop-title"></script><script src="src/game/app.js?v=20261211-menu-music-vbr"></script>
+</body>
+</html>

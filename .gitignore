@@ -1,0 +1,24 @@
+# Keep the repository focused on the game and GitHub Pages configuration.
+# Agent guidance, editor, tools, development docs and temp output stay local.
+/*
+!/.gitignore
+!/index.html
+!/README.md
+!/src/
+!/assets/
+!/media/
+!/.nojekyll
+!/.github/
+
+# Exclude local guidance and generated files inside allowed folders too.
+AGENTS.md
+AGENTS.override.md
+**/node_modules/
+**/dist/
+__pycache__/
+*.py[cod]
+*.lnk
+Thumbs.db
+.DS_Store
+Desktop.ini
+debug.log
