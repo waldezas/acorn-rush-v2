@@ -763,6 +763,10 @@ function isStoryRound() {
   return modeSelect.dataset.prev === 'story' && !isBonusLevel;
 }
 
+function isLetterActivity() {
+  return ['random', 'sequential', 'qwerty', 'lithuanian'].includes(modeSelect.value);
+}
+
 function resetStoryWord() {
   storyTypedCount = 0;
   storyMistakeTimer = 0;
@@ -1459,9 +1463,12 @@ function handleKeyDown(e) {
 
   if (state === S.TITLE || state === S.WIN || confirmOverlay.classList.contains('show') || helpOverlay.classList.contains('show')) return;
   if (isStoryRound()) {
-    if (state === S.WAITING) handleStoryKey(key);
+    // Let the reward and movement finish before accepting the next word.
+    if (state === S.WAITING && storyShakeTimer <= 0) handleStoryKey(key);
     return;
   }
+  // Letter activities wait for feedback before accepting another key.
+  if (isLetterActivity() && (state === S.EATING || state === S.BONKED || encouragementTimer > 0)) return;
   if (state === S.EATING) {
     if (animatingAcorn) updateEating(0, true);
     updateEating(EAT_DURATION);
@@ -1470,6 +1477,7 @@ function handleKeyDown(e) {
     updateBonking(BONK_DURATION);
     sq.dazed = false;
   }
+  if (isLetterActivity() && encouragementTimer > 0) return;
   if (state === S.LEVEL_COMPLETE) nextLevel();
   if (state === S.FLYING) updateFlying(FLY_DURATION);
 
@@ -2507,7 +2515,7 @@ function update(dt) {
 
   if (state === S.LEVEL_COMPLETE) {
     levelCompleteTimer += dt;
-    if (levelCompleteTimer >= LEVEL_COMPLETE_DELAY) {
+    if (levelCompleteTimer >= LEVEL_COMPLETE_DELAY && !(isLetterActivity() && encouragementTimer > 0)) {
       nextLevel();
     }
   }
