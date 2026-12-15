@@ -91,6 +91,8 @@ document.querySelector('#prevSkin').onclick = () => changeSkin(-1);
 document.querySelector('#nextSkin').onclick = () => changeSkin(1);
 const lists = document.querySelector('#lists');
 const stories = document.querySelector('#stories');
+const wordListCount = document.querySelector('#wordListCount');
+const storyCount = document.querySelector('#storyCount');
 const storyHudSelect = document.querySelector('#storyHudSelect');
 const mainPage = document.querySelector('#bookMain');
 const editor = document.querySelector('#bookEditor');
@@ -103,12 +105,23 @@ const deleteConfirm = document.querySelector('#deleteConfirm');
 let editorKind = 'words';
 let tale = '';
 function getActiveStory() { return tale; }
-const defaultWords = [['Winter words', ['snow', 'pine', 'frost', 'bell', 'star']]];
-const defaultStories = [['Pip and the little bird', 'Pip sees a light. A little bird sits by the oak. Pip brings a nut and they rest.']];
+const defaultWords = [
+  ['Winter words', ['snow', 'pine', 'frost', 'bell', 'star']],
+  ['Žodžiai', ['riešutas', 'uoga', 'lapas', 'pelė', 'šokis']],
+];
+const defaultStories = [
+  ['Pip and the little bird', 'Pip sees a light. A little bird sits by the oak. Pip brings a nut and they rest.'],
+  ['Pipas ir žvaigždė', 'Į mišką krito maža žvaigždė. Pipas ją rado ir užkopė į eglę, kad grąžintų ją į dangų.'],
+  ['Stebuklingas kankorėžis', 'Kalėdų naktį voveraitė rado stebuklingą kankorėžį. Pasodinusi jo sėklelę sniege, išaugino spindinčią eglutę, kuri visiems miško žvėreliams dovanojo šilumą ir džiaugsmą.'],
+  
+];
 const STORY_WORD_PATTERN = /[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]+/g;
 const STORY_TEXT_PATTERN = /^[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]+(?:[.,!?]*\s+[A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]+)*[.,!?]*$/;
 const STORY_LIBRARY_KEY = 'acorn.stories';
 const HIDDEN_DEFAULT_STORIES_KEY = 'acorn.hiddenDefaultStories';
+const HIDDEN_DEFAULT_WORDS_KEY = 'acorn.hiddenDefaultWordLists';
+const defaultWordNames = new Set(defaultWords.map(([name]) => name));
+const legacyDefaultWordNames = new Set(['Winter words']);
 const defaultStoryNames = new Set(defaultStories.map(([name]) => name));
 const legacyDefaultStoryNames = new Set(['Pip and the little bird']);
 function storyWords(text) {
@@ -124,19 +137,49 @@ function validStory(story) {
   const words = storyWords(normalized);
   return STORY_TEXT_PATTERN.test(normalized) && words.length > 0 && words.every(word => word.length <= 20);
 }
-function loadLibrary(key, defaults, valid) {
+function loadWordLibrary() {
+  let savedEntries = [];
+  let hasSavedLibrary = false;
+  let hiddenNames = new Set();
+  let hasHiddenNames = false;
   try {
-    const saved = localStorage.getItem(key);
-    if (saved === null) return new Map(defaults);
-    const parsed = JSON.parse(saved);
-    if (!Array.isArray(parsed)) return new Map(defaults);
-    return new Map(parsed.filter(item => Array.isArray(item) && typeof item[0] === 'string' &&
-      item[0].trim() && valid(item[1])));
-  } catch {
-    return new Map(defaults);
+    const saved = localStorage.getItem('acorn.wordLists');
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        hasSavedLibrary = true;
+        savedEntries = parsed.filter(item => Array.isArray(item) && typeof item[0] === 'string' &&
+          item[0].trim() && validWords(item[1]));
+      }
+    }
+    const hidden = localStorage.getItem(HIDDEN_DEFAULT_WORDS_KEY);
+    if (hidden !== null) {
+      const parsed = JSON.parse(hidden);
+      if (Array.isArray(parsed)) {
+        hasHiddenNames = true;
+        hiddenNames = new Set(parsed.filter(name => typeof name === 'string'));
+      }
+    }
+  } catch (_) {}
+
+  // Preserve older players' choice to delete the original built-in list.
+  if (hasSavedLibrary && !hasHiddenNames) {
+    for (const name of legacyDefaultWordNames) {
+      if (!savedEntries.some(([savedName]) => savedName === name)) hiddenNames.add(name);
+    }
   }
+
+  const library = new Map(defaultWords.filter(([name]) => !hiddenNames.has(name)));
+  for (const [name, words] of savedEntries) {
+    if (!hiddenNames.has(name)) library.set(name, words);
+  }
+  return {library, hiddenNames};
 }
-const packs = loadLibrary('acorn.wordLists', defaultWords, validWords);
+const {library: packs, hiddenNames: hiddenDefaultWordNames} = loadWordLibrary();
+function saveWordLibrary(library, hiddenNames) {
+  localStorage.setItem(HIDDEN_DEFAULT_WORDS_KEY, JSON.stringify([...hiddenNames]));
+  localStorage.setItem('acorn.wordLists', JSON.stringify([...library]));
+}
 function loadStoryLibrary() {
   let savedEntries = [];
   let hasSavedLibrary = false;
@@ -327,6 +370,8 @@ function refreshLibraries(wordName = lists.value, storyName = stories.value) {
   fillChoices(document.querySelector('#wordHudSelect'), packs, lists.value, 'No lists yet');
   fillChoices(stories, storyPacks, storyName, 'No stories yet');
   fillChoices(storyHudSelect, storyPacks, stories.value, 'No stories yet');
+  wordListCount.textContent = '(' + packs.size + ' word ' + (packs.size === 1 ? 'list' : 'lists') + ')';
+  storyCount.textContent = '(' + storyPacks.size + ' ' + (storyPacks.size === 1 ? 'story' : 'stories') + ')';
   updateStoryReviewIndicator();
   updatePlayButton();
 }
@@ -415,15 +460,20 @@ document.querySelector('#confirmDelete').onclick = () => {
   const next = new Map(library);
   const name = editorChoice.value;
   next.delete(name);
+  const nextHiddenWords = new Set(hiddenDefaultWordNames);
   const nextHidden = new Set(hiddenDefaultStoryNames);
+  if (editorKind === 'words' && defaultWordNames.has(name)) nextHiddenWords.add(name);
   if (editorKind === 'story' && defaultStoryNames.has(name)) nextHidden.add(name);
   try {
-    if (editorKind === 'words') localStorage.setItem('acorn.wordLists', JSON.stringify([...next]));
+    if (editorKind === 'words') saveWordLibrary(next, nextHiddenWords);
     else saveStoryLibrary(next, nextHidden);
   }
   catch { editorMessage.textContent = 'Could not save your changes in this browser.'; return; }
   library.delete(name);
-  if (editorKind === 'story') {
+  if (editorKind === 'words') {
+    hiddenDefaultWordNames.clear();
+    for (const hiddenName of nextHiddenWords) hiddenDefaultWordNames.add(hiddenName);
+  } else {
     hiddenDefaultStoryNames.clear();
     for (const hiddenName of nextHidden) hiddenDefaultStoryNames.add(hiddenName);
   }
@@ -446,21 +496,27 @@ document.querySelector('#saveList').onclick = () => {
     return;
   }
   const next = new Map(library);
+  const nextHiddenWords = new Set(hiddenDefaultWordNames);
   const nextHidden = new Set(hiddenDefaultStoryNames);
   if (editorChoice.value && editorChoice.value !== name) {
     next.delete(editorChoice.value);
+    if (editorKind === 'words' && defaultWordNames.has(editorChoice.value)) nextHiddenWords.add(editorChoice.value);
     if (editorKind === 'story' && defaultStoryNames.has(editorChoice.value)) nextHidden.add(editorChoice.value);
   }
   next.set(name, value);
+  if (editorKind === 'words' && defaultWordNames.has(name)) nextHiddenWords.delete(name);
   if (editorKind === 'story' && defaultStoryNames.has(name)) nextHidden.delete(name);
   try {
-    if (editorKind === 'words') localStorage.setItem('acorn.wordLists', JSON.stringify([...next]));
+    if (editorKind === 'words') saveWordLibrary(next, nextHiddenWords);
     else saveStoryLibrary(next, nextHidden);
   }
   catch { editorMessage.textContent = 'Could not save your changes in this browser.'; return; }
   library.clear();
   for (const [itemName, itemValue] of next) library.set(itemName, itemValue);
-  if (editorKind === 'story') {
+  if (editorKind === 'words') {
+    hiddenDefaultWordNames.clear();
+    for (const hiddenName of nextHiddenWords) hiddenDefaultWordNames.add(hiddenName);
+  } else {
     hiddenDefaultStoryNames.clear();
     for (const hiddenName of nextHidden) hiddenDefaultStoryNames.add(hiddenName);
   }
@@ -617,6 +673,7 @@ function savePreferences() {
       world: world.value,
       list: lists.value, story: stories.value, shuffle: document.querySelector('#shuffleWords').checked,
       learner: document.querySelector('#learnerToggle').checked,
+      fastMuncher: document.querySelector('#fastMuncherToggle').checked,
       tree: selectedTree,
     }));
   } catch {}
@@ -632,6 +689,7 @@ function restorePreferences() {
     if ([...stories.options].some(o => o.value === saved.story)) refreshLibraries(lists.value, saved.story);
     document.querySelector('#shuffleWords').checked = saved.shuffle === true;
     if (typeof saved.learner === 'boolean') document.querySelector('#learnerToggle').checked = saved.learner;
+    document.querySelector('#fastMuncherToggle').checked = saved.fastMuncher === true;
     if (saved.skin === false && winterSkin) changeSkin(-1);
     else if (saved.skin === true && !winterSkin) changeSkin(1);
     selectPath(['letters', 'words', 'story'].includes(saved.path) ? saved.path : 'letters');
@@ -642,7 +700,7 @@ if (testLevelOptions?.skin === 'classic' && winterSkin) changeSkin(-1);
 else if (testLevelOptions?.skin === 'christmas' && !winterSkin) changeSkin(1);
 setBackgroundOpacity(testLevelOptions?.background ?? 80, false);
 savePreferences();
-for (const element of [activity, world, lists, document.querySelector('#shuffleWords'), document.querySelector('#learnerToggle')]) {
+for (const element of [activity, world, lists, document.querySelector('#shuffleWords'), document.querySelector('#learnerToggle'), document.querySelector('#fastMuncherToggle')]) {
   element.addEventListener('change', savePreferences);
 }
 document.querySelectorAll('[data-path]').forEach(button => button.addEventListener('click', savePreferences));

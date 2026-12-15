@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Acorn-Rush v2</title>
   <link rel="icon" href="src/acorn-icon.ico" sizes="any">
-  <link rel="stylesheet" href="src/styles.css?v=20261211-jpeg-backgrounds">
+  <link rel="stylesheet" href="src/styles.css?v=20261215-unified-library-spacing">
 </head>
 <body>
   <div class="game-container">
@@ -81,13 +81,13 @@
             <div class="book-mode-options">
               <p id="pathHint"></p>
               <label id="letterOptions">Trail mode <select id="activity"></select></label>
-              <div id="wordOptions" hidden><label>Word basket <select id="lists"></select></label>
+              <div id="wordOptions" hidden><label><span class="library-label-copy"><span>Word basket</span><span id="wordListCount" class="library-count" aria-live="polite" aria-atomic="true"></span></span><select id="lists"></select></label>
                 <div class="word-options-actions">
                   <button type="button" class="book-small edit-action" id="manage"><svg class="edit-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg><span>Edit word lists</span></button>
                   <label class="shuffle"><span>Mix the words</span><span class="toggle-wrap"><input id="shuffleWords" type="checkbox"><span class="toggle-slider" aria-hidden="true"></span></span></label>
                 </div>
               </div>
-              <div id="storyOptions" hidden><label>Story <select id="stories"></select></label>
+              <div id="storyOptions" hidden><label><span class="library-label-copy"><span>Story</span><span id="storyCount" class="library-count" aria-live="polite" aria-atomic="true"></span></span><select id="stories"></select></label>
                 <button type="button" class="book-small edit-action" id="manageStory"><svg class="edit-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg><span>Edit stories</span></button></div>
             </div>
             <div class="book-launch-footer">
@@ -120,6 +120,7 @@
               <label for="themeSelect">Theme <select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option></select></label>
               <label class="learner-setting" for="learnerToggle" data-tooltip="Learner mode adds a practice round for missed letters in Letters mode.">Learner mode <span class="toggle-wrap"><input type="checkbox" id="learnerToggle" checked><span class="toggle-slider" aria-hidden="true"></span></span></label>
               <label class="learner-setting" for="menuMusicToggle" data-tooltip="Play the whimsical music while you choose an activity.">Menu music <span class="toggle-wrap"><input type="checkbox" id="menuMusicToggle" checked><span class="toggle-slider" aria-hidden="true"></span></span></label>
+              <label class="learner-setting" for="fastMuncherToggle" data-tooltip="Type ahead to speed through Pip’s munching and encouragement animations.">Fast Muncher <span class="toggle-wrap"><input type="checkbox" id="fastMuncherToggle"><span class="toggle-slider" aria-hidden="true"></span></span></label>
             </section>
           </section>
           <section class="wardrobe"><button type="button" class="settings-open" id="settingsOpen" aria-label="Settings" title="Settings">⚙</button><h2>Your rascal</h2><div class="portrait-stage"><img id="portraitPreview" src="assets/squirrels/classic/classic-idle.png" alt="" aria-hidden="true"><img id="portrait" src="assets/squirrels/christmas/christmas-idle.png" alt="Pip wearing a Santa hat and knitted scarf"></div>
@@ -168,6 +169,6 @@
   <div id="hoverTooltip" role="tooltip" hidden></div>
 
   <script src="src/config.js?v=20261206-fixed-word-animation-durations"></script>
-  <script src="src/game/placement-defaults.js?v=20261207-woodland-mouse-aligned"></script><script src="src/game/decoration-assets.js?v=20261208-festive-flight"></script><script src="src/game/levels.js?v=20261211-jpeg-backgrounds"></script><script src="src/game/forest.js?v=20261209-dark-default-and-story-merge"></script><script src="src/game/music-manifest.js?v=20261209-acorn-hop-title"></script><script src="src/game/app.js?v=20261211-menu-music-isolation"></script>
+  <script src="src/game/placement-defaults.js?v=20261207-woodland-mouse-aligned"></script><script src="src/game/decoration-assets.js?v=20261208-festive-flight"></script><script src="src/game/levels.js?v=20261211-jpeg-backgrounds"></script><script src="src/game/forest.js?v=20261215-fast-muncher-default-content"></script><script src="src/game/music-manifest.js?v=20261209-acorn-hop-title"></script><script src="src/game/app.js?v=20261215-fast-muncher"></script>
 </body>
 </html>
