@@ -754,6 +754,7 @@ let correctThresholdIndex = 0;
 let encouragementTimer = 0;
 let encouragementType = '';
 let pendingEncouragement = '';
+let queuedEncouragementKey = null;
 let storyTypedCount = 0;
 let storyMistakeTimer = 0;
 let storyShakeTimer = 0;
@@ -1467,8 +1468,14 @@ function handleKeyDown(e) {
     if (state === S.WAITING && storyShakeTimer <= 0) handleStoryKey(key);
     return;
   }
-  // Letter activities wait for feedback before accepting another key.
-  if (isLetterActivity() && (state === S.EATING || state === S.BONKED || encouragementTimer > 0)) return;
+  // Remember one early key while the encouragement pose finishes.
+  if (isLetterActivity() && encouragementTimer > 0) {
+    queuedEncouragementKey ||= {key: e.key, code: e.code};
+    const minimumRemaining = Math.max(0, 300 - (ENCOURAGEMENT_DURATION - encouragementTimer));
+    encouragementTimer = Math.min(encouragementTimer, minimumRemaining);
+    return;
+  }
+  if (isLetterActivity() && (state === S.EATING || state === S.BONKED)) return;
   if (state === S.EATING) {
     if (animatingAcorn) updateEating(0, true);
     updateEating(EAT_DURATION);
@@ -2272,6 +2279,7 @@ confirmOverlay.addEventListener('click', (e) => {
 let gameStartPending = false;
 async function startGame(treeIndex, forceFlight = false, replaceCurrentContent = false) {
   if (gameStartPending) return;
+  queuedEncouragementKey = null;
   const startingFromMenu = state === S.TITLE || state === S.WIN;
   const initialIndex = treeIndex !== undefined ? treeIndex : (CFG.levelOverride >= 1 && CFG.levelOverride <= LEVELS.length ? CFG.levelOverride - 1 : 0);
   // Start audio while the original player gesture is still active.
@@ -2424,6 +2432,7 @@ function nextLevel() {
 }
 
 function win() {
+  queuedEncouragementKey = null;
   document.querySelector('#storyLine').hidden = true;
   if (isBonusLevel) {
     bonusStats.correct += levelStats.correct;
@@ -2539,6 +2548,16 @@ function update(dt) {
       encouragementTimer = 0;
       encouragementType = '';
     }
+  }
+
+  if (queuedEncouragementKey && state === S.WAITING && encouragementTimer <= 0 &&
+      !confirmOverlay.classList.contains('show') && !helpOverlay.classList.contains('show')) {
+    const queued = queuedEncouragementKey;
+    queuedEncouragementKey = null;
+    const keyEl = keyEls[queued.key.toLowerCase()];
+    const wasPressed = keyEl?.classList.contains('pressed');
+    handleKeyDown({...queued, target: document.body, preventDefault() {}});
+    if (!wasPressed) keyEl?.classList.remove('pressed');
   }
 
   updateParticles(dt);

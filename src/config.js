@@ -25,7 +25,7 @@ const CFG = {
   sqSy: 0.8,                // flying vertical squash
 
   // ─── Animation timing (frames) ───
-  hopDur: 21,               // frames per hop (350 ms at 60fps)
+  hopDur: 18,               // frames per hop (300 ms at 60fps)
   eatDur: 30,               // frames the eat image shows (~1s at 60fps)
   bonkDur: 60,              // frames the dazed image shows (~1s at 60fps)
   encourageDur: 60,         // frames encouragement poses show (~1s at 60fps)
